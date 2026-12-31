@@ -15,7 +15,8 @@ export default function DownloadButton() {
       href={`/tom-roffe-cv-${style}.pdf`}
       download
       title={`Download ${style} CV as PDF`}
-      className="print:hidden rounded-lg p-2.5 text-sm text-gray-500 bg-white hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-200 dark:text-gray-400 dark:bg-gray-800 dark:hover:bg-gray-700 dark:focus:ring-gray-700 inline-flex items-center"
+      aria-label={`Download ${style} CV as PDF`}
+      className="print:hidden inline-flex cursor-pointer items-center rounded-lg p-2.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
     >
       <ArrowDownTrayIcon className="w-4.5 h-4.5 stroke-2" />
     </a>

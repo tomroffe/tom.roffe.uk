@@ -2,6 +2,9 @@ import { ThemeModeScript } from "flowbite-react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeInit } from "../.flowbite-react/init";
+import { SITE_NAME, SITE_URL } from "./site";
+import Footer from "./ui/footer";
+import Header from "./ui/header";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,8 +18,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Tom Roffe",
-  description: "Tom Roffe's Personal Site",
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
+  description:
+    "Tom Roffe: operations manager and lead DevOps engineer. Writing about DevOps, tech and projects.",
+  openGraph: { siteName: SITE_NAME, type: "website", locale: "en_GB" },
 };
 
 export default function RootLayout({
@@ -25,28 +31,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en-GB" suppressHydrationWarning>
       <head>
-        <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link
-          rel="icon"
-          href="/icon?<generated>"
-          type="image/<generated>"
-          sizes="<generated>"
-        />
-        <link
-          rel="apple-touch-icon"
-          href="/apple-icon?<generated>"
-          type="image/<generated>"
-          sizes="<generated>"
-        />
         <ThemeModeScript />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} flex min-h-screen flex-col bg-white antialiased dark:bg-slate-900`}
       >
         <ThemeInit />
+        <Header />
         {children}
+        <Footer />
       </body>
     </html>
   );

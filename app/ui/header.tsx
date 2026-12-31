@@ -1,21 +1,22 @@
-import Link from 'next/link';
-import TARLogo from '@/app/ui/tar-logo';
-import NavLinks from '@/app/ui/nav-links';
+import Link from "next/link";
 import { DarkThemeToggle } from "flowbite-react";
+import NavLinks from "@/app/ui/nav-links";
+import TARLogo from "@/app/ui/tar-logo";
 
 export default function Header() {
   return (
-    <header className="text-gray-600 dark:text-gray-50 bg-white dark:bg-gray-800 body-font print:hidden">
-      <div className="container mx-auto flex flex-wrap p-3 md:p-5 flex-row items-center justify-between">
-        <Link href="/" className='flex-none flex ustify-self-start title-font font-medium items-center text-gray-900 mr-1' >
-          <TARLogo className="w-10 h-10 text-white p-2 bg-gray-300 rounded-full" />
-          <span className="ml-3 text-lg font-bold dark:text-gray-50">Tom Roffe</span>
+    <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur print:hidden dark:border-slate-800 dark:bg-slate-900/90">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4">
+        <Link
+          href="/"
+          className="mr-auto flex items-center gap-3 text-lg font-bold text-slate-900 sm:mr-4 dark:text-white"
+        >
+          <TARLogo className="size-10 rounded-full bg-slate-200 p-2 dark:bg-slate-300" />
+          Tom Roffe
         </Link>
         <NavLinks />
-        <nav className="flex justify-end  md:border-gray-400 text-base">
-          <DarkThemeToggle />
-        </nav>
+        <DarkThemeToggle />
       </div>
-    </header >
+    </header>
   );
 }
