@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
 export const STYLES = ['modern', 'professional', 'simple'] as const;
 export type CvStyle = (typeof STYLES)[number];
@@ -8,23 +8,24 @@ export type CvStyle = (typeof STYLES)[number];
 const STORAGE_KEY = 'cv-style';
 const EVENT = 'cv-style-changed';
 
+function subscribe(onChange: () => void) {
+  window.addEventListener(EVENT, onChange);
+  return () => window.removeEventListener(EVENT, onChange);
+}
+
+function getSnapshot(): CvStyle {
+  const saved = localStorage.getItem(STORAGE_KEY) as CvStyle | null;
+  return saved && STYLES.includes(saved) ? saved : 'modern';
+}
+
+const getServerSnapshot = (): CvStyle => 'modern';
+
+function setStyle(style: CvStyle) {
+  localStorage.setItem(STORAGE_KEY, style);
+  window.dispatchEvent(new Event(EVENT));
+}
+
 export function useCvStyle(): [CvStyle, (s: CvStyle) => void] {
-  const [style, setStyleState] = useState<CvStyle>('modern');
-
-  useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY) as CvStyle | null;
-    if (saved && (STYLES as readonly string[]).includes(saved)) {
-      setStyleState(saved);
-    }
-    const handler = (e: Event) => setStyleState((e as CustomEvent<CvStyle>).detail);
-    window.addEventListener(EVENT, handler);
-    return () => window.removeEventListener(EVENT, handler);
-  }, []);
-
-  const setStyle = (s: CvStyle) => {
-    localStorage.setItem(STORAGE_KEY, s);
-    window.dispatchEvent(new CustomEvent(EVENT, { detail: s }));
-  };
-
+  const style = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   return [style, setStyle];
 }

@@ -4,8 +4,8 @@ import { NextResponse, type NextRequest } from "next/server";
 // login page. This only checks for the presence of a session cookie — the
 // authoritative cryptographic check (and the dev-only kill-switch) lives in
 // isAuthed() in app/admin/auth.ts, which every admin page and the save action
-// re-run server-side. Middleware runs on the Edge runtime, so it stays simple.
-export function middleware(req: NextRequest) {
+// re-run server-side.
+export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // The login page must stay reachable.
