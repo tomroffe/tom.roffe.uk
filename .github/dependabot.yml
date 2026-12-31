@@ -1,0 +1,18 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Not yet supported by typescript-eslint and the ESLint React plugins.
+      - { dependency-name: typescript, update-types: ["version-update:semver-major"] }
+      - { dependency-name: eslint, update-types: ["version-update:semver-major"] }
+  - package-ecosystem: docker
+    directories: [/docker/development, /docker/production]
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }

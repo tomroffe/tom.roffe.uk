@@ -9,3 +9,6 @@ docker
 .vscode
 Makefile
 .gitignore
+.env*
+.github
+tests

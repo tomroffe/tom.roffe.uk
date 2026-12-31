@@ -9,4 +9,8 @@ services:
       - "3000:3000"
     environment:
       - NODE_ENV=production
-
+      # Optional: without these the blog and admin are unavailable.
+      - DATABASE_URL
+      - BETTER_AUTH_URL
+      - BETTER_AUTH_SECRET
+      - ADMIN_SETUP_TOKEN

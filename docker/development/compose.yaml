@@ -9,7 +9,35 @@ services:
     volumes:
       - ../../:/app
       - /app/node_modules
+      # Its own build folder, so it can run next to "npm run dev".
+      - /app/.next
     ports:
       - "3001:3000"
     environment:
-      - NODE_ENV=development
+      NODE_ENV: development
+      # These win over .env.local, which is for "npm run dev".
+      DATABASE_URL: postgres://tomroffe:tomroffe@postgres:5432/tomroffe
+      BETTER_AUTH_URL: http://localhost:3001
+      BETTER_AUTH_SECRET: development-only-secret-not-for-production
+      ADMIN_SETUP_TOKEN: development-only-setup-token-0000000
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: tomroffe
+      POSTGRES_PASSWORD: tomroffe
+    volumes:
+      - postgres:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:5439:5432"
+    healthcheck:
+      test: [CMD, pg_isready, -U, tomroffe, -h, 127.0.0.1]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres:

@@ -1,1 +1,86 @@
 # tom.roffe.uk
+
+My personal site: CV, GPG identity and a blog. Next.js, with PostgreSQL for the
+blog. Without a database the home page, CV and identity still work.
+
+## Run it locally
+
+With Docker, at <http://localhost:3001>:
+
+```
+make build-development start-development
+```
+
+Or with Node 24, at <http://localhost:3000>:
+
+```
+docker compose -f docker/development/compose.yaml up -d postgres
+cp .env.example .env.local      # then fill in the two secrets
+npm ci
+npm run dev
+```
+
+Run `npm ci` again whenever `package-lock.json` changes. In Docker, rebuild with
+`docker compose -f docker/development/compose.yaml up -d --build -V`.
+
+## Settings
+
+| Variable             | What it is                                                     |
+| -------------------- | -------------------------------------------------------------- |
+| `DATABASE_URL`       | PostgreSQL. Tables are created and updated when the app starts |
+| `BETTER_AUTH_URL`    | The site's exact address. Passkeys only work on this one       |
+| `BETTER_AUTH_SECRET` | Signs sessions: `openssl rand -hex 32`                         |
+| `ADMIN_SETUP_TOKEN`  | Only while creating the first passkey: `openssl rand -hex 32`  |
+
+## Write a post
+
+Sign in at `/admin`. Posts are Markdown, with tables, task lists and highlighted
+code. HTML is shown as text. Images can be PNG, JPEG, WebP or GIF, up to 2 MB,
+and are kept in the database.
+
+Each server caches posts for a minute, so a change can take that long to appear
+everywhere.
+
+## Passkeys
+
+**The first one:** set `ADMIN_SETUP_TOKEN`, restart, open `/admin/setup` and
+enter the token. The page closes for good once a passkey exists. Then remove the
+token. Add a second passkey on another device under Admin → Passkeys.
+
+**If every passkey is lost:** delete them in the database, then do the above
+again.
+
+```sql
+DELETE FROM passkey; DELETE FROM session;
+```
+
+## Edit the CV
+
+The CV is `app/cv/data.json`. In local development, `/admin` also has an editor
+for it. Commit the file to publish. The PDFs in `public/` are made by hand.
+
+## Change the database
+
+Edit `db/schema.ts`, run `npm run db:generate` and commit the new files in
+`db/migrations`. During a release the old version runs beside the new one for a
+moment, so do not remove or rename a column that it still uses.
+
+## Test
+
+```
+npm run lint && npm run typecheck && npm test
+```
+
+The database tests are skipped unless `TEST_DATABASE_URL` points to an **empty**
+database. They delete every post in it.
+
+## Release
+
+1. Change the version: `npm version --no-git-tag-version <version>`.
+2. Merge to `master`. GitHub Actions publishes `latest`, the commit and the
+   version to `ghcr.io/tomroffe/tom-roffe-uk`. An existing version is never
+   replaced.
+3. In `household-infra`, set the version in
+   `projects/tom-roffe-uk/compose.yml.j2` and run `site.yml`.
+
+`make build-push-multiarch` publishes from your own machine instead.
