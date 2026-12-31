@@ -26,6 +26,20 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  async rewrites() {
+    return {
+      // Before public files: a PDF uploaded in the admin area wins over the
+      // one in public/, which is the fallback.
+      beforeFiles: [
+        {
+          source: "/tom-roffe-cv-:style(modern|professional|simple).pdf",
+          destination: "/cv/pdf/:style",
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async redirects() {
     return [
       {

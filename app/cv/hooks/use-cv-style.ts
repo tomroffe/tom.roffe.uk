@@ -1,9 +1,9 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { CV_STYLES as STYLES, type CvStyle } from '@/lib/cv-pdf';
 
-export const STYLES = ['modern', 'professional', 'simple'] as const;
-export type CvStyle = (typeof STYLES)[number];
+export { STYLES, type CvStyle };
 
 const STORAGE_KEY = 'cv-style';
 const EVENT = 'cv-style-changed';

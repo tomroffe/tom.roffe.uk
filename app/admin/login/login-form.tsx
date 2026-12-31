@@ -19,7 +19,7 @@ export default function LoginForm() {
       setBusy(false);
       return;
     }
-    router.replace("/admin/posts");
+    router.replace("/admin");
     router.refresh();
   };
 

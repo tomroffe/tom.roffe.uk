@@ -9,7 +9,9 @@ const MIN_LENGTH = 32;
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 const sign = (expires: string, token: string, secret: string) =>
-  createHmac("sha256", secret).update(`setup:${expires}:${token}`).digest("hex");
+  createHmac("sha256", secret)
+    .update(`setup:${expires}:${token}`)
+    .digest("hex");
 
 /** A short or missing token counts as switched off. */
 export function setupToken(): string | null {

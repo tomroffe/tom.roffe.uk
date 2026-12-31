@@ -1,16 +1,15 @@
-import CvBody from './components/CvBody';
-import { PrintHeader } from './components/Sidebar';
+import type { Metadata } from 'next';
+import { getCv } from '@/lib/cv';
+import CvView from './components/CvView';
 
-export default function CvPage() {
-  return (
-    <div className="mx-4 flex grow flex-col gap-4 md:flex-row">
-      <div className="relative mx-auto container max-w-7xl print:max-w-5xl">
-        <PrintHeader />
-        <CvBody />
-        <p className="text-gray-600 text-xs text-center">
-          * Positions held during university studies
-        </p>
-      </div>
-    </div>
-  );
+export async function generateMetadata(): Promise<Metadata> {
+  const { name, title } = await getCv();
+  return {
+    title: 'CV',
+    description: `CV of ${name} — ${title.replaceAll(' · ', ', ')}.`,
+  };
+}
+
+export default async function CvPage() {
+  return <CvView cv={await getCv()} />;
 }

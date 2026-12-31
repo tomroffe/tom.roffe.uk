@@ -1,13 +1,7 @@
-import type { Metadata } from 'next';
 import PrintButton from '@/app/components/print-button';
 import DownloadButton from '@/app/components/download-button';
 import ContentToggle from '@/app/components/short-long-toggle';
 import StyleToggle from './components/style-toggle';
-
-export const metadata: Metadata = {
-  title: 'CV',
-  description: 'CV of Thomas A. Roffe — Operations Manager, Lead DevOps Engineer.',
-};
 
 export default function CvLayout({ children }: { children: React.ReactNode }) {
   return (

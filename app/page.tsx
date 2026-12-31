@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import PostList from "@/app/blog/components/post-list";
+import { getCv } from "@/lib/cv";
 import { getPosts } from "@/lib/posts";
 import WaterlooBridge from "@/public/WaterlooBridge.svg";
 
@@ -27,7 +28,8 @@ async function LatestPosts() {
   );
 }
 
-export default function Home() {
+export default async function Home() {
+  const { title } = await getCv();
   return (
     <main className="flex grow flex-col">
       <section className="relative isolate flex min-h-[calc(100svh-8.5rem)] grow overflow-hidden bg-slate-300 dark:bg-slate-700">
@@ -43,7 +45,7 @@ export default function Home() {
             Tom Roffe
           </h1>
           <p className="mt-4 text-lg font-medium text-slate-700 sm:text-xl dark:text-slate-200">
-            Operations Manager · Lead DevOps Engineer
+            {title}
           </p>
           <p className="mt-2 text-slate-600 dark:text-slate-300">
             Writing about DevOps, tech and projects.

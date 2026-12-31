@@ -30,7 +30,7 @@ export default function SetupForm() {
       return;
     }
     await finishSetup();
-    router.replace("/admin/posts");
+    router.replace("/admin");
     router.refresh();
   };
 

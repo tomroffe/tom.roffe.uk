@@ -2,10 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPosts } from "@/lib/posts";
-import PostList, {
-  BlogMessage,
-  UNAVAILABLE,
-} from "../../components/post-list";
+import PostList, { BlogMessage, UNAVAILABLE } from "../../components/post-list";
 
 type Props = { params: Promise<{ tag: string }> };
 

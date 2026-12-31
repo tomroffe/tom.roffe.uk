@@ -1,11 +1,9 @@
 import "server-only";
 import { and, desc, eq } from "drizzle-orm";
-import { unstable_cache } from "next/cache";
-import { connection } from "next/server";
 import { getDb } from "@/db";
 import { posts } from "@/db/schema";
-
-export const POSTS_TAG = "posts";
+import type { PostInput } from "./post-schema";
+import { attempt, cachedRead } from "./public-read";
 
 export type PostSummary = {
   slug: string;
@@ -36,6 +34,12 @@ const toSummary = <T extends { publishedAt: Date | null; updatedAt: Date }>(
   updatedAt: row.updatedAt.toISOString(),
 });
 
+export const dueBy = <T extends { publishedAt: string }>(
+  list: T[],
+  now: number,
+) => list.filter((post) => Date.parse(post.publishedAt) <= now);
+
+/** Includes scheduled posts: never show the result without dueBy(). */
 export async function queryPublishedPosts(): Promise<PostSummary[]> {
   const rows = await getDb()
     .select(columns)
@@ -53,31 +57,14 @@ export async function queryPublishedPost(slug: string): Promise<Post | null> {
   return row ? toSummary(row) : null;
 }
 
-// Each server has its own cache, so the other one can be a minute behind.
-const options = { revalidate: 60, tags: [POSTS_TAG] };
-const cachedPosts = unstable_cache(queryPublishedPosts, ["posts"], options);
-const cachedPost = unstable_cache(queryPublishedPost, ["post"], options);
-
-// After a failure, stop asking for a while: otherwise every page would wait
-// for the connection to time out.
-const RETRY_AFTER_MS = 10_000;
-let failedAt = 0;
-
-async function attempt<T>(load: () => Promise<T>): Promise<T | null> {
-  await connection(); // never run while building
-  if (!process.env.DATABASE_URL) return null;
-  if (Date.now() - failedAt < RETRY_AFTER_MS) return null;
-  try {
-    return await load();
-  } catch (error) {
-    failedAt = Date.now();
-    console.error("Blog:", error instanceof Error ? error.message : error);
-    return null;
-  }
+/**
+ * Newest first, or null when the database cannot be reached. The cached list
+ * includes scheduled posts, so each one appears on time without a refresh.
+ */
+export async function getPosts(): Promise<PostSummary[] | null> {
+  const all = await cachedRead("posts", queryPublishedPosts);
+  return all && dueBy(all.value, Date.now());
 }
-
-/** Newest first, or null when the database cannot be reached. */
-export const getPosts = () => attempt(() => cachedPosts());
 
 export type PostResult =
   | { status: "ok"; post: Post }
@@ -87,11 +74,44 @@ export type PostResult =
 export async function getPost(slug: string): Promise<PostResult> {
   const all = await getPosts();
   if (!all) return { status: "unavailable" };
-  // Checked against the list first, so made-up addresses never fill the cache.
+  // Checked against the list first, so scheduled posts stay hidden and made-up
+  // addresses never fill the cache.
   if (!all.some((post) => post.slug === slug)) return { status: "missing" };
-  const post = await attempt(() => cachedPost(slug));
-  return post ? { status: "ok", post } : { status: "unavailable" };
+  const post = await cachedRead(`post:${slug}`, () => queryPublishedPost(slug));
+  if (!post) return { status: "unavailable" };
+  return post.value
+    ? { status: "ok", post: post.value }
+    : { status: "missing" };
 }
+
+export type Preview = PostInput & { live: boolean };
+
+/** The current draft behind a private link. Never cached. */
+export async function getPreview(token: string): Promise<Preview | null> {
+  if (!/^[\w-]{43}$/.test(token)) return null;
+  const row = await attempt(async () => {
+    const [found] = await getDb()
+      .select()
+      .from(posts)
+      .where(eq(posts.previewToken, token));
+    return found;
+  });
+  if (!row?.value) return null;
+  const { status, draft } = row.value;
+  return { ...draftOf(row.value), live: status === "published" && !draft };
+}
+
+/** What the editor shows: unpublished edits, or else the public version. */
+export const draftOf = (row: typeof posts.$inferSelect): PostInput =>
+  row.draft ?? publicOf(row);
+
+export const publicOf = (row: typeof posts.$inferSelect): PostInput => ({
+  title: row.title,
+  slug: row.slug === row.id ? "" : row.slug,
+  summary: row.summary,
+  tags: row.tags.join(", "),
+  body: row.body,
+});
 
 export const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-GB", {
@@ -100,6 +120,3 @@ export const formatDate = (iso: string) =>
     year: "numeric",
     timeZone: "Europe/London",
   });
-
-export const readingMinutes = (body: string) =>
-  Math.max(1, Math.round(body.split(/\s+/).length / 220));

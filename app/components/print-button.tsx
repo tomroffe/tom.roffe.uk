@@ -6,7 +6,7 @@ import { PrinterIcon } from '@heroicons/react/24/outline';
 export default function PrintButton() {
   const pathname = usePathname();
 
-  if (pathname !== '/cv') return null;
+  if (pathname !== '/cv' && pathname !== '/admin/cv-preview') return null;
 
   return (
     <button

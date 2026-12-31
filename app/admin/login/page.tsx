@@ -6,7 +6,7 @@ import LoginForm from "./login-form";
 export default async function AdminLoginPage() {
   await connection();
   const configured = authConfigured();
-  if (configured && (await isAdmin())) redirect("/admin/posts");
+  if (configured && (await isAdmin())) redirect("/admin");
 
   return (
     <main className="mx-auto w-full max-w-sm grow px-4 py-16">

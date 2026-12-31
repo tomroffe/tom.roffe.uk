@@ -45,9 +45,11 @@ export type Education = {
   training: { name: string; note?: string }[];
 };
 
-// Shape of the whole CV document held in data.json. Also mirrored by the zod
-// schema in app/admin/cv-schema.ts — keep the two in sync.
+// Shape of the whole CV. Also mirrored by the zod schema in lib/cv-schema.ts:
+// keep the two in sync.
 export type CvData = {
+  name: string;
+  title: string;
   contact: Contact;
   education: Education;
   hobbies: string[];
@@ -61,16 +63,5 @@ export type CvData = {
   jobs: Job[];
 };
 
-const data = raw as CvData;
-
-export const contact = data.contact;
-export const education = data.education;
-export const hobbies = data.hobbies;
-export const languages = data.languages;
-export const platforms = data.platforms;
-export const software = data.software;
-export const cloud = data.cloud;
-export const cloudNative = data.cloudNative;
-export const dataScience = data.dataScience;
-export const otherSkills = data.otherSkills;
-export const jobs = data.jobs;
+/** Used until a CV is published from the admin area, or if that fails. */
+export const fallbackCv: CvData = raw;

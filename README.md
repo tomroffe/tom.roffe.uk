@@ -1,7 +1,8 @@
 # tom.roffe.uk
 
 My personal site: CV, GPG identity and a blog. Next.js, with PostgreSQL for the
-blog. Without a database the home page, CV and identity still work.
+blog and the CV editor. Without a database the home page, CV and identity still
+work.
 
 ## Run it locally
 
@@ -38,14 +39,20 @@ Sign in at `/admin`. Posts are Markdown, with tables, task lists and highlighted
 code. HTML is shown as text. Images can be PNG, JPEG, WebP or GIF, up to 2 MB,
 and are kept in the database.
 
-Each server caches posts for a minute, so a change can take that long to appear
-everywhere.
+- Drafts save by themselves. Edits to a public post stay private until you
+  press **Publish changes**.
+- **Publish → Later** schedules a post, in London time.
+- **Save** also adds a version to the post's history. The last 50 are kept.
+- **More → Private preview link** lets someone read a draft without signing in.
+
+Each server caches what visitors see for a minute, so a change can take that
+long to appear everywhere.
 
 ## Passkeys
 
 **The first one:** set `ADMIN_SETUP_TOKEN`, restart, open `/admin/setup` and
 enter the token. The page closes for good once a passkey exists. Then remove the
-token. Add a second passkey on another device under Admin → Passkeys.
+token. Add a second passkey on another device under Admin → Account.
 
 **If every passkey is lost:** delete them in the database, then do the above
 again.
@@ -56,8 +63,16 @@ DELETE FROM passkey; DELETE FROM session;
 
 ## Edit the CV
 
-The CV is `app/cv/data.json`. In local development, `/admin` also has an editor
-for it. Commit the file to publish. The PDFs in `public/` are made by hand.
+Under Admin → CV. Changes are a draft until you press **Publish**, and every
+published version can be restored.
+
+`app/cv/data.json` is shown until the first version is published, and whenever
+the database can't be read after a restart. To bring it up to date, choose
+**More → Export JSON** and commit the file.
+
+The PDFs are made by hand: publish, open the CV, choose a style, print it as a
+PDF and upload it under Admin → CV → PDFs. The files in `public/` are used for
+any style without an upload.
 
 ## Change the database
 
@@ -72,7 +87,7 @@ npm run lint && npm run typecheck && npm test
 ```
 
 The database tests are skipped unless `TEST_DATABASE_URL` points to an **empty**
-database. They delete every post in it.
+database. They delete everything in it.
 
 ## Release
 

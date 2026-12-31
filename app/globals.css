@@ -470,3 +470,49 @@ body.cv-style-simple .cv-print-header {
 .dark .shiki span {
   color: var(--shiki-dark);
 }
+
+/* The Markdown editor. .cm-editor gives these the same weight as its own. */
+.post-editor .cm-editor {
+  height: 100%;
+  font-size: 0.875rem;
+}
+.post-editor .cm-editor.cm-focused {
+  outline: 2px solid var(--color-sky-500);
+  outline-offset: -2px;
+}
+.post-editor .cm-editor .cm-scroller {
+  font-family: var(--font-geist-mono), monospace;
+  line-height: 1.65;
+}
+.post-editor .cm-editor .cm-content {
+  padding: 1.25rem;
+  caret-color: currentColor;
+}
+.post-editor .cm-editor .cm-line {
+  padding: 0;
+}
+.post-editor .tok-heading {
+  font-weight: 700;
+  color: var(--color-slate-900);
+}
+.post-editor .tok-strong {
+  font-weight: 700;
+}
+.post-editor .tok-emphasis {
+  font-style: italic;
+}
+.post-editor :is(.tok-link, .tok-url) {
+  color: var(--color-sky-700);
+}
+.post-editor .tok-meta {
+  color: var(--color-slate-500);
+}
+.dark .post-editor .tok-heading {
+  color: #fff;
+}
+.dark .post-editor :is(.tok-link, .tok-url) {
+  color: var(--color-sky-300);
+}
+.dark .post-editor .tok-meta {
+  color: var(--color-slate-400);
+}
