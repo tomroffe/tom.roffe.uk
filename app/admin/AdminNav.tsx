@@ -1,16 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Button } from "flowbite-react";
+import { authClient } from "@/lib/auth-client";
 
 type RoleLink = { id: string; label: string };
 
-const SECTIONS = [
+const CV_SECTIONS = [
   { href: "/admin/contact", label: "Contact" },
   { href: "/admin/education", label: "Education" },
   { href: "/admin/skills", label: "Skills" },
   { href: "/admin/hobbies", label: "Hobbies" },
+  { href: "/admin/jobs", label: "Manage roles" },
 ];
 
 function NavLink({
@@ -25,10 +27,11 @@ function NavLink({
   return (
     <Link
       href={href}
+      aria-current={active ? "page" : undefined}
       className={`block rounded-md px-3 py-1.5 text-sm ${
         active
-          ? "bg-gray-200 font-medium dark:bg-gray-700"
-          : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+          ? "bg-sky-50 font-medium text-sky-800 dark:bg-sky-950 dark:text-sky-200"
+          : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
       }`}
     >
       {label}
@@ -36,59 +39,64 @@ function NavLink({
   );
 }
 
-export default function AdminNav({
-  roles,
-  logout,
-}: {
-  roles: RoleLink[];
-  logout: () => Promise<void>;
-}) {
+/** `roles` is null outside development, where the CV cannot be edited. */
+export default function AdminNav({ roles }: { roles: RoleLink[] | null }) {
   const pathname = usePathname();
+  const router = useRouter();
+
+  const signOut = async () => {
+    await authClient.signOut();
+    router.replace("/admin/login");
+    router.refresh();
+  };
 
   return (
-    <nav className="flex w-56 shrink-0 flex-col gap-4 border-r border-gray-200 px-3 py-6 dark:border-gray-700">
-      <div>
-        <h1 className="px-3 text-lg font-bold">CV editor</h1>
-        <p className="px-3 text-xs text-gray-500">
-          Writes to app/cv/data.json
-        </p>
-      </div>
-
+    <nav
+      aria-label="Admin"
+      className="flex shrink-0 flex-col gap-4 border-b border-slate-200 py-6 md:w-56 md:border-r md:border-b-0 md:pr-3 dark:border-slate-800"
+    >
       <div className="flex flex-col gap-0.5">
-        {SECTIONS.map((s) => (
-          <NavLink
-            key={s.href}
-            href={s.href}
-            label={s.label}
-            active={pathname === s.href}
-          />
-        ))}
-      </div>
-
-      <div className="flex flex-col gap-0.5">
-        <div className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-400">
-          Roles
-        </div>
         <NavLink
-          href="/admin/jobs"
-          label="Manage roles"
-          active={pathname === "/admin/jobs"}
+          href="/admin/posts"
+          label="Posts"
+          active={pathname.startsWith("/admin/posts")}
         />
-        {roles.map((r) => (
-          <NavLink
-            key={r.id}
-            href={`/admin/jobs/${r.id}`}
-            label={r.label}
-            active={pathname === `/admin/jobs/${r.id}`}
-          />
-        ))}
+        <NavLink
+          href="/admin/passkeys"
+          label="Passkeys"
+          active={pathname === "/admin/passkeys"}
+        />
       </div>
 
-      <form action={logout} className="mt-auto px-3">
-        <Button type="submit" color="light" size="sm">
-          Log out
+      {roles && (
+        <div className="flex flex-col gap-0.5">
+          <h2 className="px-3 text-sm font-semibold text-slate-900 dark:text-white">
+            CV editor
+          </h2>
+          <p className="px-3 pb-1 text-xs text-slate-500">
+            Writes to app/cv/data.json
+          </p>
+          {[
+            ...CV_SECTIONS,
+            ...roles.map((role) => ({
+              href: `/admin/jobs/${role.id}`,
+              label: role.label,
+            })),
+          ].map((link) => (
+            <NavLink
+              key={link.href}
+              {...link}
+              active={pathname === link.href}
+            />
+          ))}
+        </div>
+      )}
+
+      <div className="px-3">
+        <Button type="button" color="light" size="sm" onClick={signOut}>
+          Sign out
         </Button>
-      </form>
+      </div>
     </nav>
   );
 }

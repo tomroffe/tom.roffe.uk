@@ -1,27 +1,13 @@
+import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 
-// Convenience UX gate: redirects unauthenticated /admin/* requests to the
-// login page. This only checks for the presence of a session cookie — the
-// authoritative cryptographic check (and the dev-only kill-switch) lives in
-// isAuthed() in app/admin/auth.ts, which every admin page and the save action
-// re-run server-side.
-export function proxy(req: NextRequest) {
-  const { pathname } = req.nextUrl;
-
-  // The login page must stay reachable.
-  if (pathname.startsWith("/admin/login")) return NextResponse.next();
-
-  const hasSession = !!req.cookies.get("admin_session")?.value;
-  if (!hasSession) {
-    const url = req.nextUrl.clone();
-    url.pathname = "/admin/login";
-    url.search = "";
-    return NextResponse.redirect(url);
-  }
-
-  return NextResponse.next();
+// Convenience only: sends visitors with no session cookie to the login page.
+// The real check is requireAdmin(), which every admin page and action runs.
+export function proxy(request: NextRequest) {
+  if (getSessionCookie(request)) return NextResponse.next();
+  return NextResponse.redirect(new URL("/admin/login", request.nextUrl));
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/admin", "/admin/((?!login|setup).*)"],
 };

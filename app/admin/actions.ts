@@ -2,8 +2,9 @@
 
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { z } from "zod";
 import { cvDataSchema, type CvDataInput } from "./cv-schema";
-import { isAuthed } from "./auth";
+import { isAdmin } from "@/lib/auth";
 
 const DATA_PATH = path.join(process.cwd(), "app", "cv", "data.json");
 
@@ -66,7 +67,7 @@ export async function saveCvPatch(
   }
 
   // 2. Re-verify auth server-side (the real gate for this POST).
-  if (!(await isAuthed())) {
+  if (!(await isAdmin())) {
     return { ok: false, error: "Not authorised." };
   }
 
@@ -85,7 +86,7 @@ export async function saveCvPatch(
     return {
       ok: false,
       error: "Validation failed.",
-      fieldErrors: parsed.error.flatten().fieldErrors as Record<
+      fieldErrors: z.flattenError(parsed.error).fieldErrors as Record<
         string,
         string[]
       >,

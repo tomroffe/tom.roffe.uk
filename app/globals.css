@@ -400,3 +400,73 @@ body.cv-style-simple .cv-print-header {
 .dark body.cv-style-simple .cv-engagement {
   border-left-color: #4b5563 !important;
 }
+
+/* Blog posts: styles for HTML made from Markdown, which has no classes. */
+@layer components {
+  .post-body {
+    @apply leading-7 text-slate-700 dark:text-slate-300;
+    overflow-wrap: break-word;
+  }
+  .post-body > * + * {
+    @apply mt-5;
+  }
+  .post-body :is(h2, h3, h4) {
+    @apply mt-10 font-semibold tracking-tight text-slate-900 dark:text-white;
+  }
+  .post-body h2 {
+    @apply text-2xl;
+  }
+  .post-body h3 {
+    @apply mt-8 text-xl;
+  }
+  .post-body a {
+    @apply font-medium text-sky-700 underline underline-offset-2 hover:text-sky-900 dark:text-sky-300 dark:hover:text-sky-100;
+  }
+  .post-body strong {
+    @apply font-semibold text-slate-900 dark:text-white;
+  }
+  .post-body ul {
+    @apply list-disc pl-6;
+  }
+  .post-body ol {
+    @apply list-decimal pl-6;
+  }
+  .post-body li + li,
+  .post-body li > :is(ul, ol) {
+    @apply mt-2;
+  }
+  .post-body ul.contains-task-list {
+    @apply list-none pl-1;
+  }
+  .post-body blockquote {
+    @apply border-l-4 border-sky-600 pl-4 text-slate-600 dark:border-sky-400 dark:text-slate-400;
+  }
+  .post-body hr {
+    @apply my-10 border-slate-200 dark:border-slate-800;
+  }
+  .post-body img {
+    @apply mx-auto h-auto max-w-full rounded-lg;
+  }
+  .post-body :not(pre) > code {
+    @apply rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[0.875em] text-slate-900 dark:bg-slate-800 dark:text-slate-100;
+  }
+  .post-body pre {
+    @apply overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 p-4 font-mono text-sm leading-6 dark:border-slate-700 dark:bg-slate-950;
+  }
+  .post-body table {
+    @apply block w-full overflow-x-auto text-sm;
+  }
+  .post-body :is(th, td) {
+    @apply border border-slate-200 px-3 py-2 text-left dark:border-slate-700;
+  }
+  .post-body th {
+    @apply bg-slate-50 font-semibold dark:bg-slate-800;
+  }
+}
+
+.shiki span {
+  color: var(--shiki-light);
+}
+.dark .shiki span {
+  color: var(--shiki-dark);
+}

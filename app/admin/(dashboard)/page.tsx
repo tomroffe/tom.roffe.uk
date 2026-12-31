@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
+import { requireAdmin } from "@/lib/auth";
 
-export default function AdminHome() {
-  redirect("/admin/contact");
+export default async function AdminHome() {
+  await requireAdmin();
+  redirect("/admin/posts");
 }
