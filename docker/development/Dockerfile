@@ -1,4 +1,4 @@
-FROM node:24-alpine3.25 AS dev
+FROM node:26-alpine3.25 AS dev
 WORKDIR /app
 
 ENV NODE_ENV=development
