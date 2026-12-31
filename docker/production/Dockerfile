@@ -1,7 +1,7 @@
 # The app is plain JavaScript, so it is built once on the machine's own
 # platform and copied into each image. Nothing runs in the final stage, so
 # building for another platform needs no emulation.
-FROM --platform=$BUILDPLATFORM node:24-alpine3.25 AS builder
+FROM --platform=$BUILDPLATFORM node:26-alpine3.25 AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
@@ -13,7 +13,7 @@ RUN npm run build
 # Native code for the build machine only, and unused with the optimiser off.
 RUN rm -rf .next/standalone/node_modules/sharp .next/standalone/node_modules/@img
 
-FROM node:24-alpine3.25 AS runner
+FROM node:26-alpine3.25 AS runner
 LABEL org.opencontainers.image.source=https://github.com/tomroffe/tom.roffe.uk
 LABEL org.opencontainers.image.description="Tom Roffe's Personal Web Page"
 WORKDIR /app
