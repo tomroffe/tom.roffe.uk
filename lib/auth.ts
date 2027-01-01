@@ -11,6 +11,7 @@ import { connection } from "next/server";
 import { getDb } from "@/db";
 import * as schema from "@/db/schema";
 import { logActivity } from "./activity";
+import { consumeLinkGrant, LINK_COOKIE, linkGrantValid } from "./device-link";
 import { SETUP_COOKIE, setupCookieValid, setupToken } from "./setup-token";
 import { describeUserAgent } from "./user-agent";
 
@@ -19,6 +20,9 @@ export const ADMIN_ID = "admin";
 
 /** How recently you must have signed in to add another passkey. */
 const FRESH_SESSION_MS = 60 * 60 * 1000;
+
+export const sessionIsFresh = (session: { createdAt: Date }) =>
+  Date.now() - session.createdAt.getTime() <= FRESH_SESSION_MS;
 
 export function authConfigured(): boolean {
   return Boolean(
@@ -54,6 +58,27 @@ async function assertSetupAllowed(requestHeaders: Headers | undefined) {
   if (!allowed) {
     throw new APIError("FORBIDDEN", { message: "Setup is not available" });
   }
+}
+
+/**
+ * Who may create a passkey without being signed in: a device with a link code,
+ * or the first one during setup. `check` tests the link, or uses it up.
+ */
+async function assertRegistrationAllowed(
+  requestHeaders: Headers | undefined,
+  check: (grant: string) => Promise<boolean>,
+): Promise<"link" | "setup"> {
+  const grant = readCookie(requestHeaders?.get("cookie"), LINK_COOKIE);
+  if (!grant) {
+    await assertSetupAllowed(requestHeaders);
+    return "setup";
+  }
+  if (!(await check(grant))) {
+    throw new APIError("FORBIDDEN", {
+      message: "This link has expired. Get a new code.",
+    });
+  }
+  return "link";
 }
 
 function createAuth() {
@@ -105,7 +130,7 @@ function createAuth() {
           requireSession: false,
           // Called only when nobody is signed in.
           resolveUser: async ({ ctx }) => {
-            await assertSetupAllowed(ctx.headers);
+            await assertRegistrationAllowed(ctx.headers, linkGrantValid);
             return { id: ADMIN_ID, name: "Tom Roffe" };
           },
           // Called for every new passkey, just before it is saved.
@@ -114,12 +139,19 @@ function createAuth() {
               headers: ctx.headers ?? new Headers(),
             });
             if (!current) {
-              await assertSetupAllowed(ctx.headers);
-              await logActivity("Created the first passkey");
+              const how = await assertRegistrationAllowed(
+                ctx.headers,
+                consumeLinkGrant,
+              );
+              const device = describeUserAgent(ctx.headers?.get("user-agent"));
+              await logActivity(
+                how === "link"
+                  ? `Linked ${device} and added its passkey`
+                  : "Created the first passkey",
+              );
               return;
             }
-            const age = Date.now() - current.session.createdAt.getTime();
-            if (age > FRESH_SESSION_MS) {
+            if (!sessionIsFresh(current.session)) {
               throw new APIError("FORBIDDEN", {
                 message: "Sign out and in again before adding a passkey",
               });

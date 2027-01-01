@@ -52,7 +52,11 @@ long to appear everywhere.
 
 **The first one:** set `ADMIN_SETUP_TOKEN`, restart, open `/admin/setup` and
 enter the token. The page closes for good once a passkey exists. Then remove the
-token. Add a second passkey on another device under Admin → Account.
+token.
+
+**Another device:** on one that is signed in, choose **Admin → Account → Link
+another device**. Open `/admin/link` on the new device and enter the code. It
+works once, for 10 minutes.
 
 **If every passkey is lost:** delete them in the database, then do the above
 again.

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { authConfigured, isAdmin } from "@/lib/auth";
@@ -14,7 +15,17 @@ export default async function AdminLoginPage() {
         Admin sign in
       </h1>
       {configured ? (
-        <LoginForm />
+        <>
+          <LoginForm />
+          <p className="mt-6 text-center text-sm">
+            <Link
+              href="/admin/link"
+              className="text-sky-700 hover:underline dark:text-sky-300"
+            >
+              Link this device with a code
+            </Link>
+          </p>
+        </>
       ) : (
         <p className="text-slate-600 dark:text-slate-300">
           Admin sign-in is not set up on this server.

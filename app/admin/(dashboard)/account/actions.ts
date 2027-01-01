@@ -4,7 +4,8 @@ import { and, eq, ne } from "drizzle-orm";
 import { getDb } from "@/db";
 import { passkey, session } from "@/db/schema";
 import { logActivity } from "@/lib/activity";
-import { ADMIN_ID, adminSession } from "@/lib/auth";
+import { ADMIN_ID, adminSession, sessionIsFresh } from "@/lib/auth";
+import { cancelDeviceLink, createLinkCode } from "@/lib/device-link";
 import { removePasskey } from "@/lib/passkey-store";
 import { describeUserAgent } from "@/lib/user-agent";
 
@@ -31,10 +32,28 @@ export async function deletePasskey(id: string): Promise<Result> {
   return { ok: true };
 }
 
+/** A code that lets another device create its own passkey. */
+export async function linkDevice(): Promise<
+  { ok: true; code: string; address: string } | { ok: false; error: string }
+> {
+  const current = await adminSession();
+  if (!current) return { ok: false, error: "You are signed out." };
+  if (!sessionIsFresh(current)) {
+    const error = "Sign out and in again before linking a device.";
+    return { ok: false, error };
+  }
+  const code = await createLinkCode();
+  await logActivity("Created a code to link another device");
+  const url = new URL("/admin/link", process.env.BETTER_AUTH_URL!);
+  return { ok: true, code, address: url.host + url.pathname };
+}
+
 /** Signs out one other device, or all of them when `id` is null. */
 export async function signOutDevice(id: string | null): Promise<Result> {
   const current = await adminSession();
   if (!current) return SIGNED_OUT;
+  // A device being signed out may have made a code that still works.
+  await cancelDeviceLink();
   // Deleting the row is enough: sessions are checked against it every time.
   const removed = await getDb()
     .delete(session)

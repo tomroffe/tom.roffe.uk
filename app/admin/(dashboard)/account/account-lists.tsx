@@ -5,7 +5,13 @@ import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { Badge, Button, inputClass, Labelled } from "../../ui/elements";
 import { Modal, useFeedback } from "../../ui/feedback";
-import { deletePasskey, renamePasskey, signOutDevice } from "./actions";
+import { passkeyError } from "@/lib/passkey-error";
+import {
+  deletePasskey,
+  linkDevice,
+  renamePasskey,
+  signOutDevice,
+} from "./actions";
 
 type Passkey = {
   id: string;
@@ -93,9 +99,13 @@ function NameDialog({
 }
 
 export function PasskeyList({ passkeys }: { passkeys: Passkey[] }) {
+  const router = useRouter();
   const { confirm } = useFeedback();
   const { busy, run } = useChange();
   const [naming, setNaming] = useState<Passkey | "new" | null>(null);
+  const [link, setLink] = useState<{ code: string; address: string } | null>(
+    null,
+  );
   const last = passkeys.length === 1;
 
   const remove = async (item: Passkey) => {
@@ -106,12 +116,20 @@ export function PasskeyList({ passkeys }: { passkeys: Passkey[] }) {
     });
     if (yes) await run(() => deletePasskey(item.id), "Passkey deleted.");
   };
+  const startLink = () =>
+    run(async () => {
+      const result = await linkDevice();
+      if (result.ok) setLink(result);
+      return result;
+    }, "Code created.");
   const submit = async (name: string) => {
     const ok =
       naming === "new"
         ? await run(async () => {
             const result = await authClient.passkey.addPasskey({ name });
-            return { ok: !result?.error, error: result?.error?.message };
+            return result?.error
+              ? { ok: false, error: passkeyError(result.error) }
+              : { ok: true };
           }, "Passkey added.")
         : await run(() => renamePasskey(naming!.id, name), "Renamed.");
     if (ok) setNaming(null);
@@ -154,9 +172,41 @@ export function PasskeyList({ passkeys }: { passkeys: Passkey[] }) {
           </li>
         ))}
       </ul>
-      <Button look="primary" onClick={() => setNaming("new")}>
-        Add passkey
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button look="primary" onClick={() => setNaming("new")}>
+          Add passkey
+        </Button>
+        <Button disabled={busy} onClick={() => void startLink()}>
+          Link another device
+        </Button>
+      </div>
+      {link && (
+        <Modal title="Link another device" onClose={() => setLink(null)}>
+          <p className="text-sm">
+            On the other device, open{" "}
+            <strong className="break-all">{link.address}</strong> and enter this
+            code:
+          </p>
+          <p className="my-6 text-center font-mono text-3xl font-bold tracking-wider text-slate-900 dark:text-white">
+            {link.code}
+          </p>
+          <p className="text-sm">
+            It works once, for 10 minutes. Anyone with it can sign in as you, so
+            don&apos;t share it.
+          </p>
+          <div className="mt-6 flex justify-end">
+            <Button
+              look="primary"
+              onClick={() => {
+                setLink(null);
+                router.refresh();
+              }}
+            >
+              Done
+            </Button>
+          </div>
+        </Modal>
+      )}
       {naming && (
         <NameDialog
           title={naming === "new" ? "Add a passkey" : "Rename this passkey"}

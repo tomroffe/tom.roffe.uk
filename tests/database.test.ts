@@ -24,6 +24,7 @@ const load = async () => ({
   cvStore: await import("@/lib/cv-store"),
   cv: await import("@/lib/cv"),
   passkeys: await import("@/lib/passkey-store"),
+  links: await import("@/lib/device-link"),
   reads: await import("@/lib/public-read"),
 });
 
@@ -41,6 +42,7 @@ describe.skipIf(!url)("with a database", () => {
 
   beforeAll(async () => {
     vi.stubEnv("DATABASE_URL", url!);
+    vi.stubEnv("BETTER_AUTH_SECRET", "s".repeat(40));
     const { runMigrations } = await import("@/db/migrate");
     // Two at once, as when both servers start together.
     await Promise.all([runMigrations(url!), runMigrations(url!)]);
@@ -375,6 +377,46 @@ describe.skipIf(!url)("with a database", () => {
     fresh();
     expect((await cv.getCv()).title).toBe("Live");
     expect(await all.db.select().from(all.schema.cvVersions)).toHaveLength(51);
+  });
+
+  it("links a device with a code that works once", async () => {
+    const { links } = all;
+    const code = await links.createLinkCode();
+    expect(await links.redeemLinkCode("AAAAA-AAAAA")).toBeNull();
+    // Typed without the dash and in lower case.
+    const typed = code.replace("-", "").toLowerCase();
+    const both = await Promise.all([
+      links.redeemLinkCode(typed),
+      links.redeemLinkCode(code),
+    ]);
+    const [grant, ...others] = both.filter((item) => item !== null);
+    expect(others).toEqual([]);
+    expect(await links.linkGrantValid(code)).toBe(false);
+    expect(await links.linkGrantValid(grant)).toBe(true);
+    const used = await Promise.all([
+      links.consumeLinkGrant(grant),
+      links.consumeLinkGrant(grant),
+    ]);
+    expect(used.sort()).toEqual([false, true]);
+    expect(await links.linkGrantValid(grant)).toBe(false);
+  });
+
+  it("refuses replaced, cancelled and expired link codes", async () => {
+    const { db, schema, links } = all;
+    const replaced = await links.createLinkCode();
+    const cancelled = await links.createLinkCode();
+    expect(await links.redeemLinkCode(replaced)).toBeNull();
+    await links.cancelDeviceLink();
+    expect(await links.redeemLinkCode(cancelled)).toBeNull();
+
+    const past = { expiresAt: new Date(Date.now() - 1000) };
+    const expired = await links.createLinkCode();
+    await db.update(schema.verification).set(past);
+    expect(await links.redeemLinkCode(expired)).toBeNull();
+    const grant = await links.redeemLinkCode(await links.createLinkCode());
+    await db.update(schema.verification).set(past);
+    expect(await links.linkGrantValid(grant!)).toBe(false);
+    expect(await links.consumeLinkGrant(grant!)).toBe(false);
   });
 
   it("never deletes the last passkey, even with two requests at once", async () => {
